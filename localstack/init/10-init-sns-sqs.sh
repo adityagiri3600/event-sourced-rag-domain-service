@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+awslocal sns create-topic --name toy-domain-events >/dev/null
+
+QUEUE_URL=$(awslocal sqs create-queue --queue-name toy-domain-events-staleness-queue --query 'QueueUrl' --output text)
+QUEUE_ARN=$(awslocal sqs get-queue-attributes --queue-url "$QUEUE_URL" --attribute-names QueueArn --query 'Attributes.QueueArn' --output text)
+TOPIC_ARN=$(awslocal sns list-topics --query 'Topics[?ends_with(TopicArn, `:toy-domain-events`)].TopicArn' --output text)
+
+# Allow SNS to publish to SQS
+awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes "Policy={\
+  \"Version\":\"2012-10-17\",\
+  \"Statement\":[{\
+    \"Sid\":\"allow-sns\",\
+    \"Effect\":\"Allow\",\
+    \"Principal\":{\"Service\":\"sns.amazonaws.com\"},\
+    \"Action\":\"sqs:SendMessage\",\
+    \"Resource\":\"$QUEUE_ARN\",\
+    \"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"$TOPIC_ARN\"}}\
+  }]\
+}"
+
+awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" >/dev/null
+
+echo "Localstack ready: topic=$TOPIC_ARN queue=$QUEUE_URL"
