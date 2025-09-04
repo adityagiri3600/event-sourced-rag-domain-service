@@ -12,7 +12,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpStatus;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class EventFlowIT {
+class EventFlowITest {
   @LocalServerPort private int port;
 
   @Autowired private TestRestTemplate http;
