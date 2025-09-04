@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class DomainEventAppender {
@@ -16,8 +17,14 @@ public class DomainEventAppender {
     this.objectMapper = objectMapper;
   }
 
-  public void append(String aggregateType, UUID aggregateId, String eventType, Object payload) {
-    UUID eventId = UUID.randomUUID();
+  @Transactional("eventStoreTransactionManager")
+  public void append(
+      UUID eventId,
+      String aggregateType,
+      UUID aggregateId,
+      String eventType,
+      Instant occurredAt,
+      Object payload) {
     String json;
     try {
       json = objectMapper.writeValueAsString(payload);
@@ -26,6 +33,12 @@ public class DomainEventAppender {
     }
 
     domainEventRepository.save(
-        new DomainEvent(eventId, aggregateType, aggregateId, eventType, Instant.now(), json));
+        new DomainEvent(eventId, aggregateType, aggregateId, eventType, occurredAt, json));
+  }
+
+  public UUID append(String aggregateType, UUID aggregateId, String eventType, Object payload) {
+    UUID eventId = UUID.randomUUID();
+    append(eventId, aggregateType, aggregateId, eventType, Instant.now(), payload);
+    return eventId;
   }
 }

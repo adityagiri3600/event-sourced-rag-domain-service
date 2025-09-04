@@ -17,10 +17,10 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 
 @Configuration
 @EnableJpaRepositories(
-    basePackages = "com.eventrag.toydomain.events",
+    basePackages = {"com.eventrag.toydomain.events", "com.eventrag.toydomain.projections"},
     entityManagerFactoryRef = "projectionsEntityManagerFactory",
     transactionManagerRef = "projectionsTransactionManager")
-@EntityScan(basePackages = "com.eventrag.toydomain.events")
+@EntityScan(basePackages = {"com.eventrag.toydomain.events", "com.eventrag.toydomain.projections"})
 public class ProjectionsJpaConfig {
 
   @Bean
@@ -45,7 +45,7 @@ public class ProjectionsJpaConfig {
       @Qualifier("projectionsDataSource") DataSource dataSource) {
     return builder
         .dataSource(dataSource)
-        .packages("com.eventrag.toydomain.events")
+        .packages("com.eventrag.toydomain.events", "com.eventrag.toydomain.projections")
         .persistenceUnit("projections")
         .build();
   }

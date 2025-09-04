@@ -1,63 +1,89 @@
 package com.eventrag.toydomain.events;
 
+import com.eventrag.toydomain.contracts.EventCreatedPayload;
+import com.eventrag.toydomain.contracts.RsvpCreatedPayload;
+import com.eventrag.toydomain.eventstore.DomainEventAppender;
+import com.eventrag.toydomain.eventstore.DomainEventRepository;
+import com.eventrag.toydomain.projections.EventAttendeeCountRepository;
+import com.eventrag.toydomain.projections.EventProjectionProcessor;
 import java.time.Instant;
 import java.util.UUID;
-import com.eventrag.toydomain.eventstore.DomainEventAppender;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EventService {
-  private final EventRepository eventRepository;
-  private final RsvpRepository rsvpRepository;
   private final DomainEventAppender domainEventAppender;
+  private final DomainEventRepository domainEventRepository;
+  private final EventProjectionProcessor projectionProcessor;
+
+  private final EventRepository eventRepository;
+  private final EventAttendeeCountRepository attendeeCountRepository;
 
   public EventService(
+      DomainEventAppender domainEventAppender,
+      DomainEventRepository domainEventRepository,
+      EventProjectionProcessor projectionProcessor,
       EventRepository eventRepository,
-      RsvpRepository rsvpRepository,
-      DomainEventAppender domainEventAppender) {
-    this.eventRepository = eventRepository;
-    this.rsvpRepository = rsvpRepository;
+      EventAttendeeCountRepository attendeeCountRepository) {
     this.domainEventAppender = domainEventAppender;
+    this.domainEventRepository = domainEventRepository;
+    this.projectionProcessor = projectionProcessor;
+    this.eventRepository = eventRepository;
+    this.attendeeCountRepository = attendeeCountRepository;
   }
 
-  @Transactional
   public Event createEvent(String name, Instant startsAt) {
-    Event event = eventRepository.save(new Event(name, startsAt));
+    UUID eventId = UUID.randomUUID();
     domainEventAppender.append(
+        UUID.randomUUID(),
         "Event",
-        event.getId(),
+        eventId,
         "EventCreated",
-        new EventCreated(event.getId(), event.getName(), event.getStartsAt()));
-    return event;
+        Instant.now(),
+        new EventCreatedPayload(eventId, name, startsAt));
+
+    // Projection updates are not atomic with the event store, but they are rebuildable.
+    projectionProcessor.catchUpNow();
+
+    return eventRepository.findById(eventId).orElseThrow(() -> new IllegalStateException("Projection missing for event " + eventId));
   }
 
   public long countEvents() {
     return eventRepository.count();
   }
 
-  @Transactional
   public Rsvp createRsvp(UUID eventId, String attendeeName) {
-    if (!eventRepository.existsById(eventId)) {
+    boolean eventExists =
+        domainEventRepository.existsByAggregateTypeAndAggregateIdAndEventType(
+            "Event", eventId, "EventCreated");
+    if (!eventExists) {
       throw new EventNotFoundException(eventId);
     }
-    Rsvp rsvp = rsvpRepository.save(new Rsvp(eventId, attendeeName, Instant.now()));
+
+    UUID rsvpId = UUID.randomUUID();
+    Instant createdAt = Instant.now();
     domainEventAppender.append(
+        UUID.randomUUID(),
         "Event",
         eventId,
         "RsvpCreated",
-        new RsvpCreated(rsvp.getId(), rsvp.getEventId(), rsvp.getAttendeeName(), rsvp.getCreatedAt()));
-    return rsvp;
+        createdAt,
+        new RsvpCreatedPayload(rsvpId, eventId, attendeeName, createdAt));
+
+    projectionProcessor.catchUpNow();
+
+    // This is projection state; it's safe to treat missing as a bug for now.
+    return new Rsvp(rsvpId, eventId, attendeeName, createdAt);
   }
 
   public long countAttendees(UUID eventId) {
-    if (!eventRepository.existsById(eventId)) {
+    boolean eventExists =
+        domainEventRepository.existsByAggregateTypeAndAggregateIdAndEventType(
+            "Event", eventId, "EventCreated");
+    if (!eventExists) {
       throw new EventNotFoundException(eventId);
     }
-    return rsvpRepository.countByEventId(eventId);
+
+    return attendeeCountRepository.findById(eventId).map(c -> c.getAttendeeCount()).orElse(0L);
   }
-
-  record EventCreated(UUID eventId, String name, Instant startsAt) {}
-
-  record RsvpCreated(UUID rsvpId, UUID eventId, String attendeeName, Instant createdAt) {}
 }

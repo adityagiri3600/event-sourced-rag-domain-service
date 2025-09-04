@@ -2,8 +2,6 @@ package com.eventrag.toydomain.events;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -13,7 +11,6 @@ import java.util.UUID;
 @Table(name = "rsvps")
 public class Rsvp {
   @Id
-  @GeneratedValue(strategy = GenerationType.UUID)
   private UUID id;
 
   @Column(nullable = false)
@@ -27,7 +24,8 @@ public class Rsvp {
 
   protected Rsvp() {}
 
-  public Rsvp(UUID eventId, String attendeeName, Instant createdAt) {
+  public Rsvp(UUID id, UUID eventId, String attendeeName, Instant createdAt) {
+    this.id = id;
     this.eventId = eventId;
     this.attendeeName = attendeeName;
     this.createdAt = createdAt;
