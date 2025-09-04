@@ -6,6 +6,9 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateProperties;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateSettings;
+import org.springframework.boot.autoconfigure.orm.jpa.JpaProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder;
 import org.springframework.context.annotation.Bean;
@@ -42,11 +45,17 @@ public class ProjectionsJpaConfig {
   @Primary
   public LocalContainerEntityManagerFactoryBean projectionsEntityManagerFactory(
       EntityManagerFactoryBuilder builder,
-      @Qualifier("projectionsDataSource") DataSource dataSource) {
+      @Qualifier("projectionsDataSource") DataSource dataSource,
+      JpaProperties jpaProperties,
+      HibernateProperties hibernateProperties) {
+    var properties =
+        hibernateProperties.determineHibernateProperties(
+            jpaProperties.getProperties(), new HibernateSettings());
     return builder
         .dataSource(dataSource)
         .packages("com.eventrag.toydomain.events", "com.eventrag.toydomain.projections")
         .persistenceUnit("projections")
+        .properties(properties)
         .build();
   }
 

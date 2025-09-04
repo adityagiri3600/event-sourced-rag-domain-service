@@ -6,6 +6,9 @@ import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateProperties;
+import org.springframework.boot.autoconfigure.orm.jpa.HibernateSettings;
+import org.springframework.boot.autoconfigure.orm.jpa.JpaProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.orm.jpa.EntityManagerFactoryBuilder;
 import org.springframework.context.annotation.Bean;
@@ -38,11 +41,17 @@ public class EventStoreJpaConfig {
   @Bean
   public LocalContainerEntityManagerFactoryBean eventStoreEntityManagerFactory(
       EntityManagerFactoryBuilder builder,
-      @Qualifier("eventStoreDataSource") DataSource dataSource) {
+      @Qualifier("eventStoreDataSource") DataSource dataSource,
+      JpaProperties jpaProperties,
+      HibernateProperties hibernateProperties) {
+    var properties =
+        hibernateProperties.determineHibernateProperties(
+            jpaProperties.getProperties(), new HibernateSettings());
     return builder
         .dataSource(dataSource)
         .packages("com.eventrag.toydomain.eventstore")
         .persistenceUnit("eventstore")
+        .properties(properties)
         .build();
   }
 
