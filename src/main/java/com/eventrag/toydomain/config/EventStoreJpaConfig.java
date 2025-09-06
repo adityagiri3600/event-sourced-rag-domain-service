@@ -19,10 +19,10 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 
 @Configuration
 @EnableJpaRepositories(
-    basePackages = "com.eventrag.toydomain.eventstore",
+    basePackages = {"com.eventrag.toydomain.eventstore", "com.eventrag.toydomain.outbox"},
     entityManagerFactoryRef = "eventStoreEntityManagerFactory",
     transactionManagerRef = "eventStoreTransactionManager")
-@EntityScan(basePackages = "com.eventrag.toydomain.eventstore")
+@EntityScan(basePackages = {"com.eventrag.toydomain.eventstore", "com.eventrag.toydomain.outbox"})
 public class EventStoreJpaConfig {
 
   @Bean
@@ -49,7 +49,7 @@ public class EventStoreJpaConfig {
             jpaProperties.getProperties(), new HibernateSettings());
     return builder
         .dataSource(dataSource)
-        .packages("com.eventrag.toydomain.eventstore")
+        .packages("com.eventrag.toydomain.eventstore", "com.eventrag.toydomain.outbox")
         .persistenceUnit("eventstore")
         .properties(properties)
         .build();
