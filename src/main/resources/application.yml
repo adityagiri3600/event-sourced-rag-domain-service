@@ -3,6 +3,9 @@ server:
 
 app:
   projections:
+    poller:
+      fixedDelay: 250
+      initialDelay: 250
     datasource:
       url: jdbc:h2:mem:projections;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
       username: sa
