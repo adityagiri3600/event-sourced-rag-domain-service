@@ -8,17 +8,24 @@ QUEUE_ARN=$(awslocal sqs get-queue-attributes --queue-url "$QUEUE_URL" --attribu
 TOPIC_ARN=$(awslocal sns list-topics --query 'Topics[?ends_with(TopicArn, `:toy-domain-events`)].TopicArn' --output text)
 
 # Allow SNS to publish to SQS
-awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes "Policy={\
-  \"Version\":\"2012-10-17\",\
-  \"Statement\":[{\
-    \"Sid\":\"allow-sns\",\
-    \"Effect\":\"Allow\",\
-    \"Principal\":{\"Service\":\"sns.amazonaws.com\"},\
-    \"Action\":\"sqs:SendMessage\",\
-    \"Resource\":\"$QUEUE_ARN\",\
-    \"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"$TOPIC_ARN\"}}\
-  }]\
-}"
+POLICY=$(cat <<JSON
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "allow-sns",
+      "Effect": "Allow",
+      "Principal": {"Service": "sns.amazonaws.com"},
+      "Action": "sqs:SendMessage",
+      "Resource": "$QUEUE_ARN",
+      "Condition": {"ArnEquals": {"aws:SourceArn": "$TOPIC_ARN"}}
+    }
+  ]
+}
+JSON
+)
+POLICY_COMPACT=$(echo "$POLICY" | tr -d '\n')
+awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes Policy="$POLICY_COMPACT"
 
 awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" >/dev/null
 
