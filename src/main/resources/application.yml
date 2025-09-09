@@ -2,6 +2,15 @@ server:
   port: 8081
 
 app:
+  aws:
+    region: us-east-1
+    sns:
+      endpoint: http://localhost:4566
+      topicArn: arn:aws:sns:us-east-1:000000000000:toy-domain-events
+  outbox:
+    publisher:
+      fixedDelay: 500
+      initialDelay: 500
   projections:
     poller:
       fixedDelay: 250
