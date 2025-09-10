@@ -24,10 +24,12 @@ POLICY=$(cat <<JSON
 }
 JSON
 )
-POLICY_FILE=$(mktemp)
-printf '%s' "$POLICY" > "$POLICY_FILE"
-awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes file://"$POLICY_FILE"
-rm -f "$POLICY_FILE"
+POLICY_COMPACT=$(echo "$POLICY" | tr -d '\n ')
+POLICY_ESCAPED=$(printf '%s' "$POLICY_COMPACT" | sed 's/\\/\\\\/g; s/"/\\"/g')
+ATTR_FILE=$(mktemp)
+printf '{"Policy":"%s"}' "$POLICY_ESCAPED" > "$ATTR_FILE"
+awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes file://"$ATTR_FILE"
+rm -f "$ATTR_FILE"
 
 awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" >/dev/null
 
