@@ -25,7 +25,8 @@ POLICY=$(cat <<JSON
 JSON
 )
 POLICY_COMPACT=$(echo "$POLICY" | tr -d '\n ')
-awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes "Policy=$POLICY_COMPACT"
+POLICY_ESCAPED=$(printf '%s' "$POLICY_COMPACT" | sed 's/"/\\"/g')
+awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes Policy="$POLICY_ESCAPED"
 
 awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" >/dev/null
 
