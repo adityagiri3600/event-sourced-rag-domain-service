@@ -5,7 +5,6 @@ import com.eventrag.toydomain.contracts.RsvpCreatedPayload;
 import com.eventrag.toydomain.eventstore.DomainEventAppender;
 import com.eventrag.toydomain.eventstore.DomainEventRepository;
 import com.eventrag.toydomain.projections.EventAttendeeCountRepository;
-import com.eventrag.toydomain.projections.EventProjectionProcessor;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Service;
 public class EventService {
   private final DomainEventAppender domainEventAppender;
   private final DomainEventRepository domainEventRepository;
-  private final EventProjectionProcessor projectionProcessor;
 
   private final EventRepository eventRepository;
   private final EventAttendeeCountRepository attendeeCountRepository;
@@ -22,12 +20,10 @@ public class EventService {
   public EventService(
       DomainEventAppender domainEventAppender,
       DomainEventRepository domainEventRepository,
-      EventProjectionProcessor projectionProcessor,
       EventRepository eventRepository,
       EventAttendeeCountRepository attendeeCountRepository) {
     this.domainEventAppender = domainEventAppender;
     this.domainEventRepository = domainEventRepository;
-    this.projectionProcessor = projectionProcessor;
     this.eventRepository = eventRepository;
     this.attendeeCountRepository = attendeeCountRepository;
   }
@@ -41,9 +37,6 @@ public class EventService {
         "EventCreated",
         Instant.now(),
         new EventCreatedPayload(eventId, name, startsAt));
-
-    // Projection updates are not atomic with the event store, but they are rebuildable.
-    projectionProcessor.catchUpNow();
 
     return eventRepository.findById(eventId).orElseThrow(() -> new IllegalStateException("Projection missing for event " + eventId));
   }
@@ -69,8 +62,6 @@ public class EventService {
         "RsvpCreated",
         createdAt,
         new RsvpCreatedPayload(rsvpId, eventId, attendeeName, createdAt));
-
-    projectionProcessor.catchUpNow();
 
     // This is projection state; it's safe to treat missing as a bug for now.
     return new Rsvp(rsvpId, eventId, attendeeName, createdAt);
