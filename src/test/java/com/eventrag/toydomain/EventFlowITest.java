@@ -1,8 +1,10 @@
 package com.eventrag.toydomain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.eventrag.toydomain.eventstore.DomainEventRepository;
+import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,9 +31,14 @@ class EventFlowITest {
 
     UUID eventId = createEventResp.getBody().id();
 
-    CountResponse eventCount =
-        http.getForObject("http://localhost:" + port + "/events/count", CountResponse.class);
-    assertThat(eventCount.count()).isEqualTo(1L);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () -> {
+              CountResponse eventCount =
+                  http.getForObject("http://localhost:" + port + "/events/count", CountResponse.class);
+              assertThat(eventCount.count()).isEqualTo(1L);
+            });
 
     var createRsvpResp =
         http.postForEntity(
@@ -40,12 +47,16 @@ class EventFlowITest {
             RsvpResponse.class);
     assertThat(createRsvpResp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
 
-    CountResponse attendeeCount =
-        http.getForObject(
-            "http://localhost:" + port + "/events/" + eventId + "/attendee-count", CountResponse.class);
-    assertThat(attendeeCount.count()).isEqualTo(1L);
-
-    assertThat(domainEventRepository.count()).isEqualTo(2L);
+    await()
+        .atMost(Duration.ofSeconds(5))
+        .untilAsserted(
+            () -> {
+              CountResponse attendeeCount =
+                  http.getForObject(
+                      "http://localhost:" + port + "/events/" + eventId + "/attendee-count", CountResponse.class);
+              assertThat(attendeeCount.count()).isEqualTo(1L);
+              assertThat(domainEventRepository.count()).isEqualTo(2L);
+            });
   }
 
   record EventRequest(String name, String startsAt) {}
