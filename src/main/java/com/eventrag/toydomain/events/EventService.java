@@ -5,8 +5,10 @@ import com.eventrag.toydomain.contracts.RsvpCreatedPayload;
 import com.eventrag.toydomain.eventstore.DomainEventAppender;
 import com.eventrag.toydomain.eventstore.DomainEventRepository;
 import com.eventrag.toydomain.projections.EventAttendeeCountRepository;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.awaitility.Awaitility;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -38,7 +40,10 @@ public class EventService {
         Instant.now(),
         new EventCreatedPayload(eventId, name, startsAt));
 
-    return eventRepository.findById(eventId).orElseThrow(() -> new IllegalStateException("Projection missing for event " + eventId));
+    return Awaitility.await()
+        .atMost(Duration.ofSeconds(5))
+        .until(() -> eventRepository.findById(eventId), java.util.Optional::isPresent)
+        .orElseThrow(() -> new IllegalStateException("Projection missing for event " + eventId));
   }
 
   public long countEvents() {
@@ -63,7 +68,7 @@ public class EventService {
         createdAt,
         new RsvpCreatedPayload(rsvpId, eventId, attendeeName, createdAt));
 
-    // This is projection state; it's safe to treat missing as a bug for now.
+    // This is projection state; we return the command intent for now.
     return new Rsvp(rsvpId, eventId, attendeeName, createdAt);
   }
 
