@@ -1,0 +1,8 @@
+app:
+  outbox:
+    publisher:
+      enabled: false
+  projections:
+    poller:
+      fixedDelay: 50
+      initialDelay: 0

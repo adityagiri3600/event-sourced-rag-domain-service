@@ -4,10 +4,15 @@ import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.PublishRequest;
 
 @Component
+@ConditionalOnProperty(
+    name = "app.outbox.publisher.enabled",
+    havingValue = "true",
+    matchIfMissing = true)
 public class OutboxPublisher {
   private final OutboxEventRepository outboxEventRepository;
   private final SnsClient snsClient;
