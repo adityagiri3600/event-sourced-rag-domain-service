@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.eventrag.toydomain.eventstore.DomainEventRepository;
+import com.eventrag.toydomain.projections.EventProjectionProcessor;
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ class EventFlowITest {
   @Autowired private TestRestTemplate http;
 
   @Autowired private DomainEventRepository domainEventRepository;
+  @Autowired private EventProjectionProcessor projectionProcessor;
 
   @Test
   void createEventAndRsvp_updatesProjections_andAppendsDomainEvents() {
@@ -35,6 +37,7 @@ class EventFlowITest {
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(
             () -> {
+              projectionProcessor.catchUpNow();
               CountResponse eventCount =
                   http.getForObject("http://localhost:" + port + "/events/count", CountResponse.class);
               assertThat(eventCount.count()).isEqualTo(1L);
@@ -51,6 +54,7 @@ class EventFlowITest {
         .atMost(Duration.ofSeconds(5))
         .untilAsserted(
             () -> {
+              projectionProcessor.catchUpNow();
               CountResponse attendeeCount =
                   http.getForObject(
                       "http://localhost:" + port + "/events/" + eventId + "/attendee-count", CountResponse.class);
