@@ -59,6 +59,8 @@ public class EventProjectionProcessor {
         checkpointRepository
             .findById(PROJECTOR_NAME)
             .orElseGet(() -> new ProjectionCheckpoint(PROJECTOR_NAME, 0L));
+    java.util.HashSet<UUID> eventIdsSeen = new java.util.HashSet<>();
+    java.util.HashSet<UUID> rsvpIdsSeen = new java.util.HashSet<>();
 
     for (DomainEvent e : batch) {
       if (e.getSeq() == null || e.getSeq() <= checkpoint.getLastSeq()) {
@@ -66,8 +68,8 @@ public class EventProjectionProcessor {
       }
 
       switch (e.getEventType()) {
-        case "EventCreated" -> applyEventCreated(e);
-        case "RsvpCreated" -> applyRsvpCreated(e);
+        case "EventCreated" -> applyEventCreated(e, eventIdsSeen);
+        case "RsvpCreated" -> applyRsvpCreated(e, rsvpIdsSeen);
         default -> {
           // Unknown event types are ignored so we can evolve the event stream safely.
         }
@@ -79,8 +81,11 @@ public class EventProjectionProcessor {
     checkpointRepository.save(checkpoint);
   }
 
-  private void applyEventCreated(DomainEvent e) {
+  private void applyEventCreated(DomainEvent e, java.util.Set<UUID> eventIdsSeen) {
     EventCreatedPayload payload = readPayload(e, EventCreatedPayload.class);
+    if (!eventIdsSeen.add(payload.eventId())) {
+      return;
+    }
     if (eventRepository.existsById(payload.eventId())) {
       return;
     }
@@ -89,8 +94,11 @@ public class EventProjectionProcessor {
     attendeeCountRepository.save(new EventAttendeeCount(payload.eventId(), 0L));
   }
 
-  private void applyRsvpCreated(DomainEvent e) {
+  private void applyRsvpCreated(DomainEvent e, java.util.Set<UUID> rsvpIdsSeen) {
     RsvpCreatedPayload payload = readPayload(e, RsvpCreatedPayload.class);
+    if (!rsvpIdsSeen.add(payload.rsvpId())) {
+      return;
+    }
     if (rsvpRepository.existsById(payload.rsvpId())) {
       return;
     }
