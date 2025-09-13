@@ -5,10 +5,8 @@ import com.eventrag.toydomain.contracts.RsvpCreatedPayload;
 import com.eventrag.toydomain.eventstore.DomainEventAppender;
 import com.eventrag.toydomain.eventstore.DomainEventRepository;
 import com.eventrag.toydomain.projections.EventAttendeeCountRepository;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
-import org.awaitility.Awaitility;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -40,10 +38,20 @@ public class EventService {
         Instant.now(),
         new EventCreatedPayload(eventId, name, startsAt));
 
-    return Awaitility.await()
-        .atMost(Duration.ofSeconds(5))
-        .until(() -> eventRepository.findById(eventId), java.util.Optional::isPresent)
-        .orElseThrow(() -> new IllegalStateException("Projection missing for event " + eventId));
+    long deadline = System.currentTimeMillis() + 5000;
+    while (System.currentTimeMillis() < deadline) {
+      var projected = eventRepository.findById(eventId);
+      if (projected.isPresent()) {
+        return projected.get();
+      }
+      try {
+        Thread.sleep(25);
+      } catch (InterruptedException ie) {
+        Thread.currentThread().interrupt();
+        break;
+      }
+    }
+    throw new IllegalStateException("Projection missing for event " + eventId);
   }
 
   public long countEvents() {
