@@ -38,20 +38,8 @@ public class EventService {
         Instant.now(),
         new EventCreatedPayload(eventId, name, startsAt));
 
-    long deadline = System.currentTimeMillis() + 5000;
-    while (System.currentTimeMillis() < deadline) {
-      var projected = eventRepository.findById(eventId);
-      if (projected.isPresent()) {
-        return projected.get();
-      }
-      try {
-        Thread.sleep(25);
-      } catch (InterruptedException ie) {
-        Thread.currentThread().interrupt();
-        break;
-      }
-    }
-    throw new IllegalStateException("Projection missing for event " + eventId);
+    // Return the command intent immediately; projections will catch up asynchronously.
+    return new Event(eventId, name, startsAt);
   }
 
   public long countEvents() {
