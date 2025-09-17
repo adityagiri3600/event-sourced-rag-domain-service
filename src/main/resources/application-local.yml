@@ -1,0 +1,24 @@
+app:
+  projections:
+    datasource:
+      url: jdbc:postgresql://localhost:5432/projections
+      username: eventrag
+      password: eventrag
+  eventstore:
+    datasource:
+      url: jdbc:postgresql://localhost:5432/eventstore
+      username: eventrag
+      password: eventrag
+  aws:
+    region: us-east-1
+    sns:
+      endpoint: http://localhost:4566
+      topicArn: arn:aws:sns:us-east-1:000000000000:toy-domain-events
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
