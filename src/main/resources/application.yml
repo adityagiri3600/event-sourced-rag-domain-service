@@ -26,6 +26,8 @@ app:
       password:
 
 spring:
+  profiles:
+    default: local
   jpa:
     hibernate:
       ddl-auto: update
