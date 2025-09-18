@@ -1,0 +1,29 @@
+app:
+  aws:
+    region: us-east-1
+    sns:
+      endpoint: http://localhost:4566
+      topicArn: arn:aws:sns:us-east-1:000000000000:toy-domain-events
+    sqs:
+      endpoint: http://localhost:4566
+      queueUrl: http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/toy-domain-events-staleness-queue
+  outbox:
+    publisher:
+      enabled: true
+  projections:
+    poller:
+      enabled: false
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  datasource:
+    url: jdbc:h2:mem:ignored;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+
+# Reuse the in-memory datasources from application.yml
