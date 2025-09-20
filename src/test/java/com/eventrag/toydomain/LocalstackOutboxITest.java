@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -20,6 +21,7 @@ import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 
 @SpringBootTest
 @ActiveProfiles("localstack")
+@EnabledIfEnvironmentVariable(named = "LOCALSTACK_TESTS", matches = "true")
 class LocalstackOutboxITest {
   @Autowired private DomainEventAppender domainEventAppender;
   @Autowired private OutboxPublisher outboxPublisher;
