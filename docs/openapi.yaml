@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: EventRAG Toy Domain Service API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8081
+paths:
+  /events:
+    post:
+      summary: Create an event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+  /events/count:
+    get:
+      summary: Count events
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+  /events/{eventId}/rsvps:
+    post:
+      summary: Create an RSVP for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RsvpCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RsvpResponse'
+  /events/{eventId}/attendee-count:
+    get:
+      summary: Count attendees for an event
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+components:
+  schemas:
+    EventCreateRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+    EventResponse:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+    RsvpCreateRequest:
+      type: object
+      required: [attendeeName]
+      properties:
+        attendeeName:
+          type: string
+    RsvpResponse:
+      type: object
+      required: [id, eventId, attendeeName, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        attendeeName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    CountResponse:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+          format: int64

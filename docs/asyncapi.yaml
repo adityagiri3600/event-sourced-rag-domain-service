@@ -1,0 +1,76 @@
+asyncapi: 2.6.0
+info:
+  title: EventRAG Toy Domain Events
+  version: 1.0.0
+servers:
+  localstack:
+    url: http://localhost:4566
+    protocol: sns
+channels:
+  toy-domain-events:
+    publish:
+      summary: Domain events for the toy domain service
+      message:
+        oneOf:
+          - $ref: '#/components/messages/EventCreated'
+          - $ref: '#/components/messages/RsvpCreated'
+components:
+  messages:
+    EventCreated:
+      name: EventCreated
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          aggregateType:
+            type: string
+            example: Event
+          aggregateId:
+            type: string
+            format: uuid
+          eventType:
+            type: string
+            example: EventCreated
+      payload:
+        type: object
+        required: [eventId, name]
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          name:
+            type: string
+          startsAt:
+            type: string
+            format: date-time
+            nullable: true
+    RsvpCreated:
+      name: RsvpCreated
+      contentType: application/json
+      headers:
+        type: object
+        properties:
+          aggregateType:
+            type: string
+            example: Event
+          aggregateId:
+            type: string
+            format: uuid
+          eventType:
+            type: string
+            example: RsvpCreated
+      payload:
+        type: object
+        required: [rsvpId, eventId, attendeeName, createdAt]
+        properties:
+          rsvpId:
+            type: string
+            format: uuid
+          eventId:
+            type: string
+            format: uuid
+          attendeeName:
+            type: string
+          createdAt:
+            type: string
+            format: date-time
