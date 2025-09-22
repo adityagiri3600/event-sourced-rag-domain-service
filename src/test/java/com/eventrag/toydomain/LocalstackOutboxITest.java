@@ -7,6 +7,8 @@ import com.eventrag.toydomain.contracts.EventCreatedPayload;
 import com.eventrag.toydomain.eventstore.DomainEventAppender;
 import com.eventrag.toydomain.outbox.OutboxPublisher;
 import com.eventrag.toydomain.outbox.OutboxSqsProperties;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -16,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.Message;
 import software.amazon.awssdk.services.sqs.model.DeleteMessageRequest;
 import software.amazon.awssdk.services.sqs.model.ReceiveMessageRequest;
 
@@ -27,6 +30,7 @@ class LocalstackOutboxITest {
   @Autowired private OutboxPublisher outboxPublisher;
   @Autowired private SqsClient sqsClient;
   @Autowired private OutboxSqsProperties sqsProperties;
+  @Autowired private ObjectMapper objectMapper;
 
   @Test
   void outboxPublishesToSnsAndArrivesInSqs() {
@@ -58,9 +62,9 @@ class LocalstackOutboxITest {
                           .build());
               assertThat(receive.messages()).isNotEmpty();
               var msg = receive.messages().get(0);
-              assertThat(msg.messageAttributes().get("eventType").stringValue())
-                  .isEqualTo("EventCreated");
-              assertThat(msg.body()).contains("\"eventId\"", eventId.toString());
+              var extracted = extractEvent(msg);
+              assertThat(extracted.eventType()).isEqualTo("EventCreated");
+              assertThat(extracted.payload().get("eventId").asText()).isEqualTo(eventId.toString());
 
               sqsClient.deleteMessage(
                   DeleteMessageRequest.builder()
@@ -91,4 +95,31 @@ class LocalstackOutboxITest {
       }
     }
   }
+
+  private ExtractedEvent extractEvent(Message msg) throws Exception {
+    String eventType = null;
+    if (msg.messageAttributes() != null && msg.messageAttributes().get("eventType") != null) {
+      eventType = msg.messageAttributes().get("eventType").stringValue();
+    }
+
+    JsonNode payloadNode;
+    JsonNode root = objectMapper.readTree(msg.body());
+    if (root.has("Message")) {
+      String payloadJson = root.get("Message").asText();
+      payloadNode = objectMapper.readTree(payloadJson);
+      if (eventType == null && root.has("MessageAttributes")) {
+        JsonNode attrs = root.get("MessageAttributes");
+        JsonNode eventTypeNode = attrs.path("eventType").path("Value");
+        if (!eventTypeNode.isMissingNode()) {
+          eventType = eventTypeNode.asText();
+        }
+      }
+    } else {
+      payloadNode = root;
+    }
+
+    return new ExtractedEvent(eventType, payloadNode);
+  }
+
+  private record ExtractedEvent(String eventType, JsonNode payload) {}
 }

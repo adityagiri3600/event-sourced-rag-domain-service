@@ -31,6 +31,7 @@ printf '{"Policy":"%s"}' "$POLICY_ESCAPED" > "$ATTR_FILE"
 awslocal sqs set-queue-attributes --queue-url "$QUEUE_URL" --attributes file://"$ATTR_FILE"
 rm -f "$ATTR_FILE"
 
-awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" >/dev/null
+SUB_ARN=$(awslocal sns subscribe --topic-arn "$TOPIC_ARN" --protocol sqs --notification-endpoint "$QUEUE_ARN" --query 'SubscriptionArn' --output text)
+awslocal sns set-subscription-attributes --subscription-arn "$SUB_ARN" --attribute-name RawMessageDelivery --attribute-value true
 
 echo "Localstack ready: topic=$TOPIC_ARN queue=$QUEUE_URL"
